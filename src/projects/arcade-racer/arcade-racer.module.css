@@ -1,0 +1,101 @@
+.arcadeRacer {
+    display: flow-root;
+    position: relative;
+    z-index: 0;
+    min-height: 100vh;
+    background: linear-gradient(180deg, transparent, #4a4038 1440px),
+				radial-gradient(ellipse 2400px 1600px at top, transparent 1600px, #ffffff),
+				linear-gradient(270deg, #833ab4 calc(max(200px, 50%) - 50%), #fd1d1d 50%, #fcb045 calc(max(200px, 50%) + 50%));
+}
+
+.arcadeRacer h1, .arcadeRacer h2, .arcadeRacer h3, .arcadeRacer p {
+    color: white;
+    text-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+.arcadeRacer time {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.logoContainer h1 {
+    padding-bottom: 1rem;
+    text-align: center;
+
+    font-size: clamp(3rem, 12vw, 7.5rem);
+    line-height: 1.1;
+    font-weight: 700;
+}
+
+.logoContainer h3 {
+    width: 80%;
+    margin: auto;
+    padding-bottom: 10vh;
+
+    font-size: 1.25rem;
+    font-weight: 400;
+
+    text-align: center;
+}
+
+.descriptionGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+
+    gap: 2rem 5rem;
+}
+
+.descriptionGrid h2, .phones h2 {
+    font-size: 2rem;
+    line-height: 1.2;
+    font-weight: 600;
+}
+
+.descriptionGrid h2, .descriptionGrid p {
+    text-align: center;
+}
+
+.descriptionGrid p, .phones p {
+    font-size: 1rem;
+    font-weight: 300;
+}
+
+.phones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    align-items: center;
+
+    gap: 2rem;
+    margin-top: 10vh;
+}
+
+.phones img {
+    width: 100%;
+    aspect-ratio: 16/9;
+    object-fit: cover;
+
+    border-radius: 15px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+.phones p {
+    margin-top: 0.5rem;
+}
+
+.controllerButton {
+    display: inline-block;
+    margin-top: 1.5rem;
+    padding: 1rem;
+
+    border-radius: 15px;
+    background-color: #2e7d32;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+
+    color: white;
+    font-weight: 500;
+
+    transition: all 0.3s ease;
+}
+
+.controllerButton:hover {
+    background-color: #256628;
+}

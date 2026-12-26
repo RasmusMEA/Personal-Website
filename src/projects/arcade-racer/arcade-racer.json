@@ -1,0 +1,27 @@
+{
+    "title": "Arcade Racer",
+    "description": "Arcade Racer is a rally and folkrace game about scrap cars. Find a wreck, tow it home with a rope, take it apart and choose what to keep and what to sell, then race what you own. Up to eight players share one screen with their phones as controllers, and lobbies can also be joined online. The game is in development.",
+    "img": "arcade-racer.jpg",
+    "date": "2026-12-26",
+    "tags": [
+        "Game",
+        "Local Multiplayer",
+        "Online Multiplayer",
+        "Phone Controller"
+    ],
+    "tools": [
+        "Unity",
+        "C#",
+        "Netcode for Entities"
+    ],
+    "slug": "arcade-racer",
+    "app": "ArcadeRacer",
+    "updates": [
+        {
+            "title": "Arcade Racer - Project Page creation",
+            "img": "arcade-racer.jpg",
+            "date": "2026-12-26",
+            "description": "Initial creation of Arcade Racer project page, including the game description, images and the phone controller."
+        }
+    ]
+}
