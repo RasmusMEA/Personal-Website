@@ -1,7 +1,7 @@
 {
   "files": {
-    "main.css": "/Personal-Website/static/css/main.4385d4e4.css",
-    "main.js": "/Personal-Website/static/js/main.83d5ada8.js",
+    "main.css": "/Personal-Website/static/css/main.34245875.css",
+    "main.js": "/Personal-Website/static/js/main.af72fd42.js",
     "static/js/453.b03e3c98.chunk.js": "/Personal-Website/static/js/453.b03e3c98.chunk.js",
     "static/media/gpu-vegetation.gif": "/Personal-Website/static/media/gpu-vegetation.0a57c3c448d295b7ed42.gif",
     "static/media/gpu-vegetation-tool.gif": "/Personal-Website/static/media/gpu-vegetation-tool.ff4b89d45889cc1c944e.gif",
@@ -11,7 +11,9 @@
     "static/media/personal-website.png": "/Personal-Website/static/media/personal-website.8d248bf762fd6562918c.png",
     "static/media/profile.jpg": "/Personal-Website/static/media/profile.52670fde1831ee30a0dc.jpg",
     "static/media/plane-panic-tekniska.jpg": "/Personal-Website/static/media/plane-panic-tekniska.d4d544c650ccf75faf43.jpg",
+    "static/media/arcade-racer-menu.jpg": "/Personal-Website/static/media/arcade-racer-menu.bac9133669f215b38174.jpg",
     "static/media/normal.png": "/Personal-Website/static/media/normal.18f466c8a7e3bcefe2b6.png",
+    "static/media/arcade-racer.jpg": "/Personal-Website/static/media/arcade-racer.da0abc394dc5071a47c5.jpg",
     "static/media/slope.png": "/Personal-Website/static/media/slope.80f8899dcaff2ca1de03.png",
     "static/media/r-moisture.png": "/Personal-Website/static/media/r-moisture.3af3351cc123b2f1fe3f.png",
     "static/media/moisture.png": "/Personal-Website/static/media/moisture.b5563ef2af8e46b260af.png",
@@ -31,12 +33,12 @@
     "index.html": "/Personal-Website/index.html",
     "static/media/linkedin.svg": "/Personal-Website/static/media/linkedin.a88e8523d338423488e33739210f77b8.svg",
     "static/media/mail.svg": "/Personal-Website/static/media/mail.284398557b455636a0beb6206c94de01.svg",
-    "main.4385d4e4.css.map": "/Personal-Website/static/css/main.4385d4e4.css.map",
-    "main.83d5ada8.js.map": "/Personal-Website/static/js/main.83d5ada8.js.map",
+    "main.34245875.css.map": "/Personal-Website/static/css/main.34245875.css.map",
+    "main.af72fd42.js.map": "/Personal-Website/static/js/main.af72fd42.js.map",
     "453.b03e3c98.chunk.js.map": "/Personal-Website/static/js/453.b03e3c98.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.4385d4e4.css",
-    "static/js/main.83d5ada8.js"
+    "static/css/main.34245875.css",
+    "static/js/main.af72fd42.js"
   ]
 }

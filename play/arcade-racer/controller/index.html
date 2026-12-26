@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Arcade Racer Controller</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #14161c; color: #fff; font-family: system-ui, sans-serif; touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      canvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; }
+      .panel { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; overflow: auto; background: #14161c; }
+      .panel.hidden { display: none; }
+      form { width: min(20em, 85vw); display: grid; gap: .6em; }
+      h1 { margin: 0; font-size: 1.4em; text-align: center; }
+      label { font-size: .85em; opacity: .8; }
+      input { box-sizing: border-box; width: 100%; padding: .5em; font-size: 1.2em; border: 0; border-radius: .4em; user-select: text; -webkit-user-select: text; }
+      button { padding: .6em; font-size: 1.2em; font-weight: bold; border: 0; border-radius: .4em; background: #43a047; color: #fff; }
+      button:disabled { opacity: .5; }
+      .message { min-height: 1.3em; margin: 0; text-align: center; font-size: .95em; }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div class="panel">
+      <form>
+        <h1>Arcade Racer Controller</h1>
+        <div><label for="name">Your name</label><input id="name" maxlength="12" autocomplete="off" required></div>
+        <button>Join</button>
+        <p class="message" role="status"></p>
+      </form>
+    </div>
+
+    <script>
+      const panel = document.querySelector(".panel");
+      const form = document.querySelector("form");
+      const nameInput = document.getElementById("name");
+      const button = document.querySelector("button");
+      const message = document.querySelector(".message");
+
+      let unity = null;           // Set once the player has started
+      let pendingJoin = null;     // Join pressed before that
+      let orientation = null;     // Latest device orientation in radians
+      let playing = false;
+
+      nameInput.value = localStorage.getItem("name") || "";
+
+      // The link alone decides which game this phone joins
+      const code = (new URLSearchParams(location.search).get("code") || "").toUpperCase();
+      const hasGame = /^[A-Z0-9]{6,12}$/.test(code);
+      if (!hasGame) {
+        form.querySelectorAll("div, button").forEach((element) => element.remove());
+        message.textContent = "Scan the QR code on the game screen to join.";
+      }
+
+      // ---- Called from Unity through BrowserBridge.jslib ----
+      window.controllerPage = {
+        setState(state, text) {
+          playing = state === "joined";
+          panel.classList.toggle("hidden", playing);
+          button.disabled = state === "connecting" || pendingJoin !== null;
+          if (pendingJoin === null) message.textContent = text;
+        },
+
+        // How far the phone is turned like a steering wheel, in degrees, right being positive. NaN without a sensor.
+        // Works both with the phone upright and lying flat, and whichever way the screen is rotated.
+        getTilt() {
+          if (!orientation) return NaN;
+          const { beta, gamma } = orientation;
+
+          // Which way is up, seen from the phone
+          const x = -Math.cos(beta) * Math.sin(gamma);
+          const y = Math.sin(beta);
+          const z = Math.cos(beta) * Math.cos(gamma);
+
+          // The same, seen from the rotated screen
+          const angle = (screen.orientation ? screen.orientation.angle : window.orientation || 0) * Math.PI / 180;
+          const screenX = x * Math.cos(angle) - y * Math.sin(angle);
+          const screenY = x * Math.sin(angle) + y * Math.cos(angle);
+          return Math.atan2(-screenX, Math.hypot(screenY, z)) * 180 / Math.PI;
+        },
+      };
+
+      // ---- Things browsers only allow after a tap ----
+      function startSensors() {
+        const listen = () => window.addEventListener("deviceorientation", (event) => {
+          if (event.beta === null || event.gamma === null) return;
+          orientation = { beta: event.beta * Math.PI / 180, gamma: event.gamma * Math.PI / 180 };
+        });
+        // iPhones ask the user first. Without permission, steering by touch still works.
+        if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) {
+          return DeviceOrientationEvent.requestPermission().then((result) => { if (result === "granted") listen(); }).catch(() => {});
+        }
+        listen();
+        return Promise.resolve();
+      }
+
+      async function goFullscreen() {
+        // Not possible on iPhones, where the page just stays in the browser
+        if (!/Android/i.test(navigator.userAgent) || !document.documentElement.requestFullscreen) return;
+        try {
+          await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+          await screen.orientation.lock("landscape");
+        } catch (error) {
+          console.log("No fullscreen: " + error);
+        }
+      }
+
+      async function keepScreenOn() {
+        try {
+          if (navigator.wakeLock) await navigator.wakeLock.request("screen");
+        } catch (error) {
+          console.log("No wake lock: " + error);
+        }
+      }
+
+      // Browsers release the wake lock when the page is hidden
+      document.addEventListener("visibilitychange", () => {
+        if (playing && document.visibilityState === "visible") keepScreenOn();
+      });
+
+      let sensorsStarted = false;
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        document.activeElement.blur();
+        localStorage.setItem("name", nameInput.value.trim());
+
+        if (!sensorsStarted) {
+          sensorsStarted = true;
+          startSensors().then(goFullscreen);
+        } else {
+          goFullscreen();
+        }
+        keepScreenOn();
+
+        const join = JSON.stringify({ code, name: nameInput.value.trim() });
+        button.disabled = true;
+        if (unity) {
+          unity.SendMessage("Controller", "Join", join);
+        } else {
+          pendingJoin = join;
+        }
+      });
+
+      // ---- Loading ----
+      const loader = document.createElement("script");
+      loader.src = "Build/docs.loader.js";
+      loader.onload = () => {
+        createUnityInstance(document.getElementById("unity-canvas"), {
+          arguments: [],
+          dataUrl: "Build/docs.data.unityweb",
+          frameworkUrl: "Build/docs.framework.js.unityweb",
+          codeUrl: "Build/docs.wasm.unityweb",
+          streamingAssetsUrl: "StreamingAssets",
+          companyName: "RasmusMEA",
+          productName: "Arcade Racer Controller",
+          productVersion: "1.0",
+          autoSyncPersistentDataPath: true,
+          devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        }, (progress) => {
+          message.textContent = "Loading " + Math.round(progress * 100) + "%";
+        }).then((instance) => {
+          unity = instance;
+          message.textContent = "";
+          if (pendingJoin !== null) {
+            const join = pendingJoin;
+            pendingJoin = null;
+            unity.SendMessage("Controller", "Join", join);
+          }
+        }).catch((error) => { message.textContent = "Could not start: " + error; });
+      };
+      loader.onerror = () => { message.textContent = "Could not load the controller. Reload the page to try again."; };
+      if (hasGame) document.body.appendChild(loader);
+    </script>
+  </body>
+</html>
