@@ -6,9 +6,12 @@
     <meta name="mobile-web-app-capable" content="yes">
     <title>Arcade Racer Controller</title>
     <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #14161c; color: #fff; font-family: system-ui, sans-serif; touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-      canvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; }
-      .panel { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; overflow: auto; background: #14161c; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0e1319; color: #fff; font-family: system-ui, sans-serif; touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      .stage { position: fixed; top: 0; left: 0; width: 100%; height: 100%; transform-origin: 0 0; box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+      canvas { position: absolute; inset: 0; width: 100%; height: 100%; outline: none; }
+      .fullscreen { position: absolute; top: 1%; right: max(1%, env(safe-area-inset-right)); width: 6.5%; height: 13%; padding: 0; background: #2b3541; }
+      .fullscreen[hidden] { display: none; }
+      .panel { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; overflow: auto; background: #0e1319; }
       .panel.hidden { display: none; }
       form { width: min(20em, 85vw); display: grid; gap: .6em; }
       h1 { margin: 0; font-size: 1.4em; text-align: center; }
@@ -20,7 +23,10 @@
     </style>
   </head>
   <body>
-    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div class="stage">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <button class="fullscreen" aria-label="Fullscreen" hidden>&#x26F6;</button>
+    </div>
     <div class="panel">
       <form>
         <h1>Arcade Racer Controller</h1>
@@ -34,13 +40,18 @@
       const panel = document.querySelector(".panel");
       const form = document.querySelector("form");
       const nameInput = document.getElementById("name");
-      const button = document.querySelector("button");
+      const button = form.querySelector("button");
+      const stage = document.querySelector(".stage");
+      const canvas = document.getElementById("unity-canvas");
+      const fullscreenButton = document.querySelector(".fullscreen");
       const message = document.querySelector(".message");
 
       let unity = null;           // Set once the player has started
       let pendingJoin = null;     // Join pressed before that
       let orientation = null;     // Latest device orientation in radians
       let playing = false;
+      let turn = 0;               // Degrees the controls are turned within the page
+      let rightEdgeUp = true;     // Which way round the phone is held sideways
 
       nameInput.value = localStorage.getItem("name") || "";
 
@@ -59,32 +70,82 @@
           panel.classList.toggle("hidden", playing);
           button.disabled = state === "connecting" || pendingJoin !== null;
           if (pendingJoin === null) message.textContent = text;
+          layOut();
         },
 
         // How far the phone is turned like a steering wheel, in degrees, right being positive. NaN without a sensor.
         // Works both with the phone upright and lying flat, and whichever way the screen is rotated.
         getTilt() {
           if (!orientation) return NaN;
-          const { beta, gamma } = orientation;
-
-          // Which way is up, seen from the phone
-          const x = -Math.cos(beta) * Math.sin(gamma);
-          const y = Math.sin(beta);
-          const z = Math.cos(beta) * Math.cos(gamma);
+          const { x, y, z } = getUp();
 
           // The same, seen from the rotated screen
-          const angle = (screen.orientation ? screen.orientation.angle : window.orientation || 0) * Math.PI / 180;
+          const angle = (getScreenAngle() + turn) * Math.PI / 180;
           const screenX = x * Math.cos(angle) - y * Math.sin(angle);
           const screenY = x * Math.sin(angle) + y * Math.cos(angle);
           return Math.atan2(-screenX, Math.hypot(screenY, z)) * 180 / Math.PI;
         },
+
+        // How much of the controls' width a notch or camera hole takes at their left edge
+        getNotch() {
+          if (turn === -90) return 0;
+          const { paddingTop, paddingLeft, paddingRight } = getComputedStyle(stage);
+          if (turn === 90) return parseFloat(paddingTop) / stage.offsetWidth;
+
+          // Sideways iPhones report the notch on both sides
+          const isOnRight = paddingLeft === paddingRight && (getScreenAngle() + 360) % 360 === 270;
+          return isOnRight ? 0 : parseFloat(paddingLeft) / stage.offsetWidth;
+        },
       };
+
+      const getScreenAngle = () => screen.orientation ? screen.orientation.angle : window.orientation || 0;
+
+      // Which way is up, seen from the phone
+      function getUp() {
+        const { beta, gamma } = orientation;
+        return { x: -Math.cos(beta) * Math.sin(gamma), y: Math.sin(beta), z: Math.cos(beta) * Math.cos(gamma) };
+      }
+
+      // ---- Controls that stay sideways ----
+      // iPhones don't let a page lock its rotation. When the page is upright, the controls are turned within it instead.
+      function layOut() {
+        const width = window.innerWidth, height = window.innerHeight;
+        const isUpright = playing && height > width && matchMedia("(pointer: coarse)").matches;
+        turn = !isUpright ? 0 : rightEdgeUp ? 90 : -90;
+        stage.style.width = turn ? height + "px" : "";
+        stage.style.height = turn ? width + "px" : "";
+        stage.style.transform = turn === 90 ? `translate(${width}px, 0) rotate(90deg)` : turn === -90 ? `translate(0, ${height}px) rotate(-90deg)` : "";
+        fullscreenButton.hidden = !playing || !canFullscreen || document.fullscreenElement !== null;
+      }
+      window.addEventListener("resize", layOut);
+      document.addEventListener("fullscreenchange", layOut);
+
+      // Unity knows nothing about the turn, so it gets the size and the touches as if there was none
+      canvas.getBoundingClientRect = () => turn ? new DOMRect(0, 0, stage.offsetWidth, stage.offsetHeight) : Element.prototype.getBoundingClientRect.call(canvas);
+      const readTouch = (touch, name) => Object.getOwnPropertyDescriptor(Touch.prototype, name).get.call(touch);
+      for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
+        canvas.addEventListener(type, (event) => {
+          if (!turn) return;
+          for (const touch of new Set([...event.touches, ...event.changedTouches])) {
+            const x = readTouch(touch, "clientX"), y = readTouch(touch, "clientY");
+            Object.defineProperty(touch, "clientX", { configurable: true, value: turn === 90 ? y : stage.offsetWidth - y });
+            Object.defineProperty(touch, "clientY", { configurable: true, value: turn === 90 ? stage.offsetHeight - x : x });
+          }
+        }, { capture: true });
+      }
 
       // ---- Things browsers only allow after a tap ----
       function startSensors() {
         const listen = () => window.addEventListener("deviceorientation", (event) => {
           if (event.beta === null || event.gamma === null) return;
           orientation = { beta: event.beta * Math.PI / 180, gamma: event.gamma * Math.PI / 180 };
+
+          // Only when clearly the other way round, so that steering never turns the controls
+          const { x } = getUp();
+          if (Math.abs(x) > 0.7 && x > 0 !== rightEdgeUp) {
+            rightEdgeUp = x > 0;
+            layOut();
+          }
         });
         // iPhones ask the user first. Without permission, steering by touch still works.
         if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) {
@@ -94,9 +155,12 @@
         return Promise.resolve();
       }
 
+      // Not possible on iPhones, where the page just stays in the browser
+      const canFullscreen = /Android/i.test(navigator.userAgent) && !!document.documentElement.requestFullscreen;
+      fullscreenButton.addEventListener("click", goFullscreen);
+
       async function goFullscreen() {
-        // Not possible on iPhones, where the page just stays in the browser
-        if (!/Android/i.test(navigator.userAgent) || !document.documentElement.requestFullscreen) return;
+        if (!canFullscreen) return;
         try {
           await document.documentElement.requestFullscreen({ navigationUI: "hide" });
           await screen.orientation.lock("landscape");
@@ -145,7 +209,7 @@
       const loader = document.createElement("script");
       loader.src = "Build/docs.loader.js";
       loader.onload = () => {
-        createUnityInstance(document.getElementById("unity-canvas"), {
+        createUnityInstance(canvas, {
           arguments: [],
           dataUrl: "Build/docs.data.unityweb",
           frameworkUrl: "Build/docs.framework.js.unityweb",
